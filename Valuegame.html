@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>數值尋寶獵人 - 數位學習遊戲</title>
+    <style>
+        body { font-family: 'Microsoft JhengHei', sans-serif; background-color: #f0f9ff; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        #game-container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; max-width: 600px; width: 100%; }
+        h1 { color: #2c3e50; margin-bottom: 10px; }
+        .score-board { font-size: 1.2rem; color: #e67e22; font-weight: bold; margin-bottom: 20px; }
+        .question { font-size: 1.5rem; margin-bottom: 20px; color: #34495e; }
+        #number-display { font-size: 3.5rem; letter-spacing: 15px; margin: 30px 0; cursor: pointer; display: flex; justify-content: center; flex-wrap: wrap; }
+        .digit { padding: 5px; border-radius: 10px; transition: all 0.2s; border: 2px solid transparent; }
+        .digit:hover { background-color: #ffeaa7; border-color: #fdcb6e; }
+        #message { min-height: 60px; margin-top: 20px; padding: 15px; border-radius: 10px; font-size: 1.2rem; font-weight: bold; }
+        .correct { background-color: #dff9fb; color: #27ae60; border: 1px solid #27ae60; }
+        .wrong { background-color: #fab1a0; color: #c0392b; border: 1px solid #c0392b; }
+        button { background-color: #3498db; color: white; border: none; padding: 10px 25px; font-size: 1.1rem; border-radius: 5px; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #2980b9; }
+        .hint { font-size: 0.9rem; color: #7f8c8d; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <h1>💎 數值尋寶獵人</h1>
+    
+    <div id="game-container">
+        <div class="score-board">得分：<span id="score">0</span></div>
+        <div class="question" id="target-instruction">請找出代表【數值最大】的數字</div>
+        
+        <div id="number-display">
+            </div>
+
+        <div id="message">準備好了嗎？點擊數字開始尋寶！</div>
+        
+        <button onclick="generateQuestion()">下一題</button>
+        <div class="hint">提示：記得觀察有沒有「0」喔！</div>
+    </div>
+
+    <script>
+        let currentNumber = "";
+        let score = 0;
+        let targetType = "max"; // "max" 或 "min"
+        const placeNames = ["個", "十", "百", "千", "萬", "十萬", "百萬", "千萬", "億"];
+
+        function generateQuestion() {
+            // 隨機生成 6 到 8 位數，並確保包含至少一個 0
+            let numStr = Math.floor(Math.random() * 90000000 + 10000000).toString();
+            if (!numStr.includes('0')) {
+                let pos = Math.floor(Math.random() * (numStr.length - 1)) + 1;
+                numStr = numStr.substring(0, pos) + '0' + numStr.substring(pos + 1);
+            }
+            currentNumber = numStr;
+            
+            // 隨機決定找最大還是最小
+            targetType = Math.random() > 0.5 ? "max" : "min";
+            document.getElementById('target-instruction').innerText = `請找出代表【數值${targetType === "max" ? "最大" : "最小"}】的數字`;
+            document.getElementById('target-instruction').style.color = targetType === "max" ? "#e74c3c" : "#2980b9";
+            
+            const display = document.getElementById('number-display');
+            display.innerHTML = '';
+            document.getElementById('message').innerText = "點擊數字看它的價值...";
+            document.getElementById('message').className = "";
+
+            // 生成可點擊的數字
+            for (let i = 0; i < currentNumber.length; i++) {
+                const span = document.createElement('span');
+                span.className = 'digit';
+                span.innerText = currentNumber[i];
+                span.onclick = () => checkAnswer(i);
+                display.appendChild(span);
+            }
+        }
+
+        function checkAnswer(index) {
+            const digit = parseInt(currentNumber[index]);
+            const power = currentNumber.length - 1 - index;
+            const actualValue = digit * Math.pow(10, power);
+            const placeName = placeNames[power] + "位";
+
+            // 計算這個數字的所有數值，找出最大和最小
+            let values = [];
+            for (let i = 0; i < currentNumber.length; i++) {
+                values.push(parseInt(currentNumber[i]) * Math.pow(10, currentNumber.length - 1 - i));
+            }
+            const maxValue = Math.max(...values);
+            const minValue = Math.min(...values);
+
+            const messageValue = actualValue.toLocaleString();
+            let isCorrect = false;
+
+            if (targetType === "max" && actualValue === maxValue) isCorrect = true;
+            if (targetType === "min" && actualValue === minValue) isCorrect = true;
+
+            const msgBox = document.getElementById('message');
+            if (isCorrect) {
+                score += 10;
+                msgBox.innerText = `太棒了！這個「${digit}」在${placeName}，價值是 ${messageValue}，正是正確答案！`;
+                msgBox.className = "correct";
+            } else {
+                let hint = digit === 0 ? "雖然它是 0，但它是正確答案嗎？" : "";
+                if (targetType === "min" && digit !== 0 && currentNumber.includes('0')) {
+                    hint = "注意：雖然它位數小，但還有數字代表的價值是 0 喔！";
+                }
+                msgBox.innerText = `不對喔，這個「${digit}」在${placeName}，價值只有 ${messageValue}。${hint}`;
+                msgBox.className = "wrong";
+                score = Math.max(0, score - 5);
+            }
+            document.getElementById('score').innerText = score;
+        }
+
+        // 初始化第一題
+        generateQuestion();
+    </script>
+</body>
+</html>
